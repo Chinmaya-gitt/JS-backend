@@ -16,4 +16,16 @@ app.use(express.static("public"));// used to store files like images, videos, et
 
 app.use(cookieParser());
 
+//routes
+
+import userRouter from "./routes/user.routes.js"
+
+//router declaration
+//app.use("/users", userRouter)
+
+app.use("/api/v1/users", userRouter) // commom practice
+
+// https://localhost:8000/api/v1/users
+
+
 export default app;
