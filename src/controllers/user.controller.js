@@ -1,11 +1,79 @@
 import { asyncHandler } from "../utils/asyncHandler.js"
+import { ApiError } from "../utils/apiError.js";
+import { User } from "../models/user.model.js";
+import {uploadOnCloudinary} from "../utils/cloudinary.js"
+import { ApiResponse } from "../utils/apiResponse.js"
 
 const registerUser = asyncHandler( async (req,res) => {
-    res.status(300).json({
+   //Steps below
+   // get user details from frontend - from postman
+   // validate the details
+   // check if user already exists
+   // check for images, check for avatar
+   // upload images to cloudinary, check for avatar
+   // create userObject - create entry in DB
+   // remove password and refresh token field from response
+   // check for user creation
+   // return response
 
-        message: "my code is live , Hurray!!!"
-    }
-    )
+    const {username,email,fullname,password} = req.body
+    console.log(req.body,"18")
+    console.log("details:",fullname,email);
+    console.log(req.files,"20")
+
+   
+    if([username,email,fullname,password].some((field)=>
+   field?.trim() === ""
+   )){
+      throw new ApiError(400,"All fields are required")
+   }
+   const existedUser = User.findOne(   // User came from user.model.js
+      {
+        $or: [{ username },{ email }] // checks users with username and email
+      }
+   )
+
+   if(existedUser) {
+      throw new ApiError(409,"Use diffrent username and email, user already exist")
+   }
+
+   const avatarLocalPath =  req.files?.avatar[0]?.path;
+   const coverImageLocalPath = req.files?.coverImage[0]?.path;
+
+   if(!avatarLocalPath) {
+      throw new ApiError("400", "Avatar file is required");
+   }
+
+   const avatarCloudURL = await uploadOnCloudinary(avatarLocalPath);
+  const coverImageCloudUrl = await uploadOnCloudinary(coverImageLocalPath);
+
+  if (!avatarCloudURL) {
+   throw new ApiError("400", "Avatar file is required");
+  }
+
+ const newUser = await User.create({
+   username: username.toLowercase(),
+   email,
+   fullname,
+   avatar: avatarCloudURL.url,
+   coverImage: coverImageCloudUrl?.url || "",
+   password,
+   
+  })
+
+ const userAdded = await User.findById(newUser._id).select(
+   "-password -refreshToken"                       // removes password and refreshToken from entry
+ )
+ if(!userAdded) {
+   throw new ApiError(500, "Something Went wrong while user registration")
+ }
+
+ return res.status(201).json(
+   new ApiResponse(201,userAdded,"Here is the user registered data")
+ )
+
+   
+
 })
 
 export {registerUser}
