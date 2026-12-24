@@ -51,14 +51,12 @@ const userSchema = new Schema(
     {timestamps: true}
 )
 
-userSchema.pre("save", async function (next)  {
-    if(!this.isModified("password")) return next();
+userSchema.pre("save", async function ()  {
+    if(!this.isModified("password")) return ;
 
-   this.password = await bcrypt.hash(this.password,10),
-   next()
-    
+   this.password = await bcrypt.hash(this.password,10);
 }
-)     // pre is used when we need to do somethiing just before it's getting saved into database
+) ;    // pre is used when we need to do somethiing just before it's getting saved into database
 
 userSchema.methods.isPasswordCorrect = async function (password){
     return await bcrypt.compare(password,this.password)

@@ -27,18 +27,19 @@ const registerUser = asyncHandler( async (req,res) => {
    )){
       throw new ApiError(400,"All fields are required")
    }
-   const existedUser = User.findOne(   // User came from user.model.js
+   const existedUser = await User.findOne(   // User came from user.model.js
       {
         $or: [{ username },{ email }] // checks users with username and email
       }
    )
 
    if(existedUser) {
+      console.log(existedUser,37);
       throw new ApiError(409,"Use diffrent username and email, user already exist")
    }
 
-   const avatarLocalPath =  req.files?.avatar[0]?.path;
-   const coverImageLocalPath = req.files?.coverImage[0]?.path;
+   const avatarLocalPath =  req.files?.avatar?.[0]?.path;
+   const coverImageLocalPath = req.files?.coverImage?.[0]?.path;
 
    if(!avatarLocalPath) {
       throw new ApiError("400", "Avatar file is required");
@@ -52,7 +53,7 @@ const registerUser = asyncHandler( async (req,res) => {
   }
 
  const newUser = await User.create({
-   username: username.toLowercase(),
+   username: username.toLowerCase(),
    email,
    fullname,
    avatar: avatarCloudURL.url,
@@ -65,11 +66,11 @@ const registerUser = asyncHandler( async (req,res) => {
    "-password -refreshToken"                       // removes password and refreshToken from entry
  )
  if(!userAdded) {
-   throw new ApiError(500, "Something Went wrong while user registration")
+   throw new ApiError(500, "Something Went wrong while user registration") // server error
  }
 
  return res.status(201).json(
-   new ApiResponse(201,userAdded,"Here is the user registered data")
+   new ApiResponse(201,userAdded,"Here is the registered user data")
  )
 
    
