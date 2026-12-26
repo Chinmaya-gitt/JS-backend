@@ -77,4 +77,28 @@ const registerUser = asyncHandler( async (req,res) => {
 
 })
 
-export {registerUser}
+const loginUser = asyncHandler( async (req,res) => {
+   //take credentials from user like username/email and password from req body
+   // check whether the entered details match with a user present in DB
+   // generate access and refresh token
+   // send cookie
+   //send response
+
+   const {email,username,password} = req.body
+  if(!username || !email) {
+     throw new ApiError(400,"email or username is required")
+  }
+
+  const retrievedUser = await User.findOne({
+     $or: [{username}, {email}]  // finds based on email or username
+   }
+  )
+if(!retrievedUser) {
+  throw new ApiError(404, "User not registered, please register")
+}
+
+const password = User.findById(retrievedUser._id).select({password})
+
+})
+
+export {registerUser, loginUser}
