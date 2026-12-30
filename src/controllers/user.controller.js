@@ -4,6 +4,7 @@ import { User } from "../models/user.model.js";
 import {uploadOnCloudinary} from "../utils/cloudinary.js"
 import { ApiResponse } from "../utils/apiResponse.js"
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 
 const generateRefreshAndAccessToken = async (userId) => {
   try{
@@ -366,7 +367,137 @@ const updateUserCoverImage = asyncHandler( async(req,res) =>{
    )
 }) 
 
+const getUserChannelProfile = asyncHandler(async(req,res)=>{
+   const{username} = req.params   // url
+   if(!username?.trim()){
+    throw new ApiError(400,"Username missing")
+   }
+   
+   // each object is a pipeline/operation nothing but 1st pipeline/operation otput will be input to 2nd pipeline/operation and ouput returns in a array
+    
+    const channel = await User.aggregate([{
+      "$match": {
+        username: username?.toLowercase()
+      }
+    },
+    {
+      "$lookup":
+      {
+        from: "subscriptions",  // subscription converted to lowercase and plurals before storing in mongo DB
+        localField: "_id",
+        foreignField: "channel",
+        as: "subscribers"
+      },
+    },
+    {
+      "$lookup":
+      {
+         from: "subscriptions",  // subscription converted to lowercase and plurals before storing in mongo DB
+        localField: "_id",
+        foreignField: "subscriber",
+        as: "subscribedTo"
+      }
+    },
+    {
+      "$addFields": {
+        subscibersCount: {
+         $size: "$subscibers"
+        },
+        channelsSubscribedToCount: {
+         $size: "$subscribedTo"
+        },
+        isSubscribed:{
+          $cond: {
+              if: {$in: [req.user?._id, "$subscribers.subscriber"]},
+              then: true,
+              else: false
+          },
+        }
+      }
+    },
+
+    {
+      $project: {
+        fullname: 1,
+        username: 1,
+        subscibersCount: 1,
+        channelsSubscribedToCount: 1,
+        isSubscribed: 1,
+        coverImage: 1,
+        avatar: 1
+      }
+    }
+]) 
+   if(!channel?.length){
+    throw new ApiError(404, "channel doesnot exist")
+   }
+
+   return res
+   .status(200)
+   .json(
+     new ApiResponse(
+      200,
+      channel[0],
+      "user Account details"
+     )
+   )
+
+})
+
+const getUserWatchHistory = asyncHandler(async(req,res) =>{
+  const userWatchHistory = await User.aggregate([
+    {
+      $match: {
+        _id: new mongoose.Types.ObjectId(req.user?._id)     // mongoose and mongoDB have diffreent format ID's
+      }
+    },
+    {
+      $lookup: {
+        from: "videos",
+        localField: "watchHistory",
+        foreignField: "_id",
+        as: "watchHistory",
+        //nested pipeline
+        pipeline: [{
+          $lookup:
+          {
+             from: "users",
+             localField: "owner",
+             foreignField: "_id",
+             as: "owner",
+             pipeline: [{
+              $project:{
+                fullname: 1,
+                username: 1,
+                avatar: 1
+              }
+             }]
+          }
+        },
+        {
+          $addFields: {
+            owner: { $first: "$owner" }
+          }
+        }
+        ]
+      }
+    },
+
+  ])
+
+  return res
+  .status(200)
+  .json(
+    new ApiResponse(
+      200,
+      userWatchHistory[0].watchHistory,
+      "User watch history fetched"
+    )
+  )
+})
+
 
 export {registerUser, loginUser,logoutUser,
   refreshAccessToken,getCurrentUser,updateCurrentPassword,
-  updateAccountDetails,updateUserAvatar,updateUserCoverImage}
+  updateAccountDetails,updateUserAvatar,updateUserCoverImage, getUserChannelProfile,
+getUserWatchHistory}
