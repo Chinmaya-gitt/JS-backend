@@ -25,7 +25,7 @@ const videoSchema = new Schema(
         required: true
        },
 
-        duration: {
+        views: {
         type: Number, 
         required: true,
         default: 0
