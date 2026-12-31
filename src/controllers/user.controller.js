@@ -156,8 +156,11 @@ const logoutUser = asyncHandler( async(req,res) =>{
  await User.findByIdAndUpdate(
     userId,
     {
-      $set: {
-        refreshToken: undefined
+      // $set: {
+      //   refreshToken: undefined   // this removes field from the entry/document
+      // }
+      $unset: {
+        refreshToken: 1
       }
     },
     {
@@ -307,7 +310,7 @@ const updateAccountDetails = asyncHandler(async(req,res) =>{
       "Account details updated"
     )
   )
-})
+}) 
 
 const updateUserAvatar = asyncHandler( async(req,res) =>{
   const avatarLocalPath = req.file?.path;
@@ -377,7 +380,7 @@ const getUserChannelProfile = asyncHandler(async(req,res)=>{
     
     const channel = await User.aggregate([{
       "$match": {
-        username: username?.toLowercase()
+        username: username?.toLowerCase()
       }
     },
     {
@@ -401,7 +404,7 @@ const getUserChannelProfile = asyncHandler(async(req,res)=>{
     {
       "$addFields": {
         subscibersCount: {
-         $size: "$subscibers"
+         $size: "$subscribers"
         },
         channelsSubscribedToCount: {
          $size: "$subscribedTo"
@@ -438,7 +441,7 @@ const getUserChannelProfile = asyncHandler(async(req,res)=>{
      new ApiResponse(
       200,
       channel[0],
-      "user Account details"
+      "user Account details fetched"
      )
    )
 
